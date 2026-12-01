@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-import app.classifiers.stub  # noqa: F401
+import app.classifiers  # noqa: F401
 import app.preprocessors  # noqa: F401
 from app.core.config_loader import (
     TagDefinition,
@@ -36,7 +36,7 @@ def test_default_yaml_configs_load_and_validate() -> None:
     ]
     assert [step.name for step in pipeline_cfg.preprocessors] == expected_preprocessors
     assert all(step.enabled for step in pipeline_cfg.preprocessors)
-    assert pipeline_cfg.classifier.name == "stub_classifier"
+    assert pipeline_cfg.classifier.name == "hybrid_ensemble"
 
     expected_tags = {
         "IC_MyKad",

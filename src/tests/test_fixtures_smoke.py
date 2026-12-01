@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from tests.conftest import (
+    make_bank_statement_img,
     make_blurry_img,
     make_glare_img,
     make_mc_img,
@@ -26,6 +27,7 @@ def test_synthetic_document_generators_return_valid_rgb_arrays(
     passport_rgb: np.ndarray,
     receipt_rgb: np.ndarray,
     mc_rgb: np.ndarray,
+    bank_statement_rgb: np.ndarray,
 ) -> None:
     """All synthetic document generators produce valid (H, W, 3) uint8 RGB images."""
     for arr in (
@@ -33,10 +35,12 @@ def test_synthetic_document_generators_return_valid_rgb_arrays(
         passport_rgb,
         receipt_rgb,
         mc_rgb,
+        bank_statement_rgb,
         make_mykad_img(),
         make_passport_img(),
         make_receipt_img(),
         make_mc_img(),
+        make_bank_statement_img(),
     ):
         assert isinstance(arr, np.ndarray)
         assert arr.ndim == 3

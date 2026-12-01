@@ -21,7 +21,7 @@ def test_health_and_pipeline_components_endpoints() -> None:
     assert health_data["status"] == "ok"
     assert health_data["mode"] == "local_offline"
     assert health_data["offline_verified"] is True
-    assert health_data["loaded_classifier"] == "stub_classifier"
+    assert health_data["loaded_classifier"] == "hybrid_ensemble"
     assert health_data["available_tags_count"] >= 5
 
     comp_resp = client.get("/api/pipeline/components")
@@ -29,7 +29,8 @@ def test_health_and_pipeline_components_endpoints() -> None:
     comp_data = comp_resp.json()
     assert "passthrough" in comp_data["available_preprocessors"]
     assert "stub_classifier" in comp_data["available_classifiers"]
-    assert comp_data["classifier"]["name"] == "stub_classifier"
+    assert "hybrid_ensemble" in comp_data["available_classifiers"]
+    assert comp_data["classifier"]["name"] == "hybrid_ensemble"
 
 
 def test_classify_endpoint_success_cors_and_debug_thumbnail(mykad_rgb: np.ndarray) -> None:

@@ -54,7 +54,18 @@ preprocessors:
       blur_ksize: 3
 
 classifier:
-  name: stub_classifier
-  params: {}
+  name: hybrid_ensemble
+  params:
+    ocr_weight: 0.55
+    visual_weight: 0.45
+    regex_boost: 0.25
+    ocr_params:
+      view_mode: ocr_with_color_fallback
+      min_ocr_chars: 25
+    visual_params:
+      model_name: ViT-B-32
+      pretrained: laion2b_s34b_b79k
+      device: cpu
+      local_files_only: true
 
 postprocessors: []

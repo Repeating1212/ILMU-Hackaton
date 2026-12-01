@@ -146,6 +146,32 @@ def make_mc_img(width: int = 600, height: int = 440) -> np.ndarray:
     return np.asarray(img, dtype=np.uint8)
 
 
+def make_bank_statement_img(width: int = 640, height: int = 480) -> np.ndarray:
+    """Generate a synthetic formal bank account statement RGB image (zero real PII)."""
+    img = Image.new("RGB", (width, height), color=(210, 212, 214))
+    draw = ImageDraw.Draw(img)
+
+    header_h = 72
+    draw.rectangle([(0, 0), (width, header_h)], fill=(65, 65, 70))
+    draw.rectangle([(2, 2), (width - 3, height - 3)], outline=(65, 65, 70), width=2)
+
+    title_font = _load_font(20)
+    body_font = _load_font(15)
+
+    draw.text((28, 24), "SAMPLE BANK BERHAD - BANK STATEMENT", fill=(255, 255, 255), font=title_font)
+    draw.text((28, header_h + 24), "PENYATA AKAUN / ACCOUNT STATEMENT", fill=(25, 25, 30), font=body_font)
+    draw.text((28, header_h + 56), "ACCOUNT NUMBER: 1122-3344-5566", fill=(25, 25, 30), font=body_font)
+    draw.line([(24, header_h + 92), (width - 24, header_h + 92)], fill=(90, 90, 95), width=2)
+
+    draw.text((28, header_h + 112), "OPENING BALANCE        RM 5,000.00", fill=(20, 20, 25), font=body_font)
+    draw.text((28, header_h + 148), "CREDIT DEPOSIT         RM 1,500.00", fill=(20, 20, 25), font=body_font)
+    draw.text((28, header_h + 184), "DEBIT WITHDRAWAL       RM   250.00", fill=(20, 20, 25), font=body_font)
+    draw.line([(24, header_h + 224), (width - 24, header_h + 224)], fill=(90, 90, 95), width=2)
+    draw.text((28, header_h + 244), "CLOSING BALANCE        RM 6,250.00", fill=(15, 15, 20), font=title_font)
+
+    return np.asarray(img, dtype=np.uint8)
+
+
 def rgb_to_png_bytes(rgb: np.ndarray) -> bytes:
     """Encode an RGB uint8 NumPy array into PNG bytes."""
     buf = BytesIO()
@@ -251,3 +277,9 @@ def receipt_rgb() -> np.ndarray:
 def mc_rgb() -> np.ndarray:
     """Return a fresh synthetic Medical Certificate RGB image."""
     return make_mc_img().copy()
+
+
+@pytest.fixture
+def bank_statement_rgb() -> np.ndarray:
+    """Return a fresh synthetic Bank Statement RGB image."""
+    return make_bank_statement_img().copy()
