@@ -1,0 +1,46 @@
+# Private planning & local notes (never commit)
+Git_Ignore/
+
+# Private/real HR documents & sensitive data (PDPA)
+data/private/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python caches & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Node / Frontend
+node_modules/
+.next/
+.vite/
+
+# Local model caches & temp exports
+.cache/
+models_cache/
+tmp/
+*.tmp
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

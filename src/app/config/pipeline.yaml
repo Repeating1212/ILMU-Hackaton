@@ -1,0 +1,10 @@
+preprocessors:
+  - name: passthrough
+    enabled: true
+    params: {}
+
+classifier:
+  name: stub_classifier
+  params: {}
+
+postprocessors: []

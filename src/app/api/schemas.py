@@ -1,0 +1,86 @@
+"""Pydantic API response and error envelope schemas."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from app.core.config_loader import ClassifierConfig, StepConfig
+
+
+class HealthResponse(BaseModel):
+    """Health and execution-mode status returned by GET /api/health."""
+
+    status: Literal["ok"] = "ok"
+    mode: Literal["local_offline", "demo_sandbox"]
+    offline_verified: bool
+    loaded_classifier: str
+    available_tags_count: int
+
+
+class PredictionItem(BaseModel):
+    """Serialized prediction entry returned in ClassifyResponse."""
+
+    tag: str
+    display_name: str = ""
+    confidence: float
+    source: str
+    reasons: list[str] = Field(default_factory=list)
+
+
+class StepTraceItem(BaseModel):
+    """Serialized execution trace for a single pipeline stage step."""
+
+    step_name: str
+    stage: str
+    duration_ms: float
+    notes: dict[str, Any] = Field(default_factory=dict)
+    debug_image_b64: str | None = None
+
+
+class ClassifyResponse(BaseModel):
+    """Response payload returned by POST /api/classify."""
+
+    image_id: str
+    filename: str
+    primary_tag: str
+    final_tags: list[str] = Field(default_factory=list)
+    needs_review: bool
+    predictions: list[PredictionItem] = Field(default_factory=list)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    traces: list[StepTraceItem] = Field(default_factory=list)
+
+
+class PipelineComponentsResponse(BaseModel):
+    """Active pipeline config plus all registered plugin names."""
+
+    preprocessors: list[StepConfig] = Field(default_factory=list)
+    classifier: ClassifierConfig
+    postprocessors: list[StepConfig] = Field(default_factory=list)
+    available_preprocessors: list[str] = Field(default_factory=list)
+    available_classifiers: list[str] = Field(default_factory=list)
+    available_postprocessors: list[str] = Field(default_factory=list)
+
+
+class TagConfigSchema(BaseModel):
+    """API schema representing a single HR tag configuration."""
+
+    display_name: str = Field(..., min_length=1)
+    visual_prompts: list[str] = Field(default_factory=list)
+    keywords: list[str] = Field(default_factory=list)
+    regex_patterns: list[str] = Field(default_factory=list)
+
+
+class ApiErrorDetail(BaseModel):
+    """Structured error body inside ApiErrorEnvelope."""
+
+    code: str
+    message: str
+    details: dict[str, Any] = Field(default_factory=dict)
+
+
+class ApiErrorEnvelope(BaseModel):
+    """Locked top-level API error wrapper."""
+
+    error: ApiErrorDetail

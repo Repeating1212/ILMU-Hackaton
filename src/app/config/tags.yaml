@@ -1,0 +1,69 @@
+tags:
+  IC_MyKad:
+    display_name: Malaysian MyKad (IC)
+    visual_prompts:
+      - a photo of a blue Malaysian identity card MyKad
+      - a rectangular blue national identity card with portrait photo and smart chip
+    keywords:
+      - KAD PENGENALAN
+      - MYKAD
+      - WARGANEGARA
+      - MALAYSIA
+    regex_patterns:
+      - '\b\d{6}-\d{2}-\d{4}\b'
+
+  Passport:
+    display_name: Passport
+    visual_prompts:
+      - a photo of an open passport biodata page with maroon header and MRZ lines
+      - an international travel passport document page with photo
+    keywords:
+      - PASPORT
+      - PASSPORT
+      - IMIGRESEN
+      - SURNAME
+      - GIVEN NAMES
+    regex_patterns:
+      - 'P<[A-Z]{3}[A-Z<]+'
+
+  Receipt:
+    display_name: Expense Receipt
+    visual_prompts:
+      - a photo of a paper thermal store receipt or tax invoice with item prices
+      - a retail cash register receipt showing RM total amount
+    keywords:
+      - TAX INVOICE
+      - RESIT
+      - TOTAL
+      - SUBTOTAL
+      - TERIMA KASIH
+    regex_patterns:
+      - '\bRM\s?\d+(?:,\d{3})*(?:\.\d{2})?\b'
+
+  Medical_Certificate:
+    display_name: Medical Certificate (MC)
+    visual_prompts:
+      - a photo of a clinic medical certificate sick leave slip with doctor signature
+      - a medical clinic MC form stating unfit for duty
+    keywords:
+      - MEDICAL CERTIFICATE
+      - CUTI SAKIT
+      - UNFIT FOR DUTY
+      - KLINIK
+      - HOSPITAL
+    regex_patterns:
+      - '\b(?:CUTI SAKIT|MEDICAL CERTIFICATE|UNFIT FOR DUTY)\b'
+
+  Bank_Statement:
+    display_name: Bank Statement
+    visual_prompts:
+      - a photo or scan of a formal bank account statement with transaction table
+      - a financial monthly bank statement document showing opening and closing balance
+    keywords:
+      - BANK STATEMENT
+      - PENYATA AKAUN
+      - ACCOUNT NUMBER
+      - OPENING BALANCE
+      - CLOSING BALANCE
+    regex_patterns:
+      - '\b(?:ACCOUNT\s*(?:NO|NUMBER)|PENYATA\s+AKAUN|CLOSING\s+BALANCE)\b'
