@@ -17,6 +17,32 @@ class HealthResponse(BaseModel):
     offline_verified: bool
     loaded_classifier: str
     available_tags_count: int
+    demo_samples_enabled: bool = False
+    persist_tag_changes: bool = True
+    max_upload_mb: int = 15
+    max_batch_files: int = 50
+
+
+class DemoSampleItem(BaseModel):
+    """Metadata and preview thumbnail for one synthetic demo sample."""
+
+    sample_id: str
+    title: str
+    description: str
+    filename: str
+    content_type: str
+    expected_tag: str
+    expected_needs_review: bool
+    challenge_tags: list[str] = Field(default_factory=list)
+    preview_thumbnail_b64: str
+
+
+class DemoSamplesListResponse(BaseModel):
+    """Response payload returned by GET /api/demo/samples."""
+
+    mode: Literal["local_offline", "demo_sandbox"]
+    count: int
+    samples: list[DemoSampleItem] = Field(default_factory=list)
 
 
 class PredictionItem(BaseModel):

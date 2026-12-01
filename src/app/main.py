@@ -1,4 +1,4 @@
-"""FastAPI application factory, CORS configuration, and exception handlers."""
+"""FastAPI application factory, CORS configuration, dual-mode policy, and handlers."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.routes_classify import router as classify_router
+from app.api.routes_demo import router as demo_router
 from app.api.routes_export import router as export_router
 from app.api.routes_health import router as health_router
 from app.api.routes_pipeline import router as pipeline_router
@@ -21,9 +22,11 @@ from app.core.config_loader import (
     load_pipeline_config,
     load_tags_config,
 )
+from app.core.demo_samples import DemoModeError
 from app.core.exporter import EphemeralDocumentStore, ExportError
 from app.core.image_io import InvalidImageError
 from app.core.orchestrator import PipelineOrchestrator, PipelineOverrideError
+from app.core.runtime_mode import apply_offline_environment, build_runtime_policy
 from app.postprocessors import register_all_postprocessors
 from app.preprocessors import register_all_preprocessors
 
@@ -35,21 +38,18 @@ _DEFAULT_CORS_ORIGINS = [
 ]
 
 
-def _resolve_app_mode() -> str:
-    raw = os.getenv("APP_MODE", "local_offline").strip()
-    if raw in {"local_offline", "demo_sandbox"}:
-        return raw
-    return "local_offline"
-
-
 def create_app(
     pipeline_cfg_path: str | Path | None = None,
     tags_cfg_path: str | Path | None = None,
+    app_mode: str | None = None,
 ) -> FastAPI:
     """Create and configure the FastAPI application instance."""
     register_all_preprocessors()
     register_all_classifiers()
     register_all_postprocessors()
+
+    policy = build_runtime_policy(app_mode)
+    apply_offline_environment(policy)
 
     app_instance = FastAPI(
         title="HR Local Offline Document Classifier",
@@ -76,7 +76,8 @@ def create_app(
     tags_cfg = load_tags_config(resolved_tags_path)
     orchestrator = PipelineOrchestrator(pipeline_cfg, tags_cfg)
 
-    app_instance.state.app_mode = _resolve_app_mode()
+    app_instance.state.runtime_policy = policy
+    app_instance.state.app_mode = policy.mode
     app_instance.state.pipeline_cfg = pipeline_cfg
     app_instance.state.tags_cfg = tags_cfg
     app_instance.state.tags_cfg_path = resolved_tags_path
@@ -133,11 +134,23 @@ def create_app(
         )
         return JSONResponse(status_code=exc.status_code, content=envelope.model_dump())
 
+    @app_instance.exception_handler(DemoModeError)
+    async def handle_demo_error(_request: Request, exc: DemoModeError) -> JSONResponse:
+        envelope = ApiErrorEnvelope(
+            error=ApiErrorDetail(
+                code=exc.code,
+                message=exc.message,
+                details=exc.details,
+            )
+        )
+        return JSONResponse(status_code=exc.status_code, content=envelope.model_dump())
+
     app_instance.include_router(health_router)
     app_instance.include_router(pipeline_router)
     app_instance.include_router(classify_router)
     app_instance.include_router(tags_router)
     app_instance.include_router(export_router)
+    app_instance.include_router(demo_router)
 
     return app_instance
 

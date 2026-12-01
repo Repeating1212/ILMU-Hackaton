@@ -76,7 +76,8 @@ def upsert_tag(tag_id: str, body: TagConfigSchema, request: Request) -> TagRespo
     created = tag_id not in tags_cfg.tags
     tags_cfg.tags[tag_id] = TagDefinition(**body.model_dump())
 
-    save_tags_config(request.app.state.tags_cfg_path, tags_cfg)
+    if request.app.state.runtime_policy.persist_tag_changes:
+        save_tags_config(request.app.state.tags_cfg_path, tags_cfg)
     request.app.state.orchestrator = PipelineOrchestrator(
         request.app.state.pipeline_cfg,
         tags_cfg,
@@ -104,7 +105,8 @@ def delete_tag(tag_id: str, request: Request) -> TagDeleteResponse:
         )
 
     del tags_cfg.tags[tag_id]
-    save_tags_config(request.app.state.tags_cfg_path, tags_cfg)
+    if request.app.state.runtime_policy.persist_tag_changes:
+        save_tags_config(request.app.state.tags_cfg_path, tags_cfg)
     request.app.state.orchestrator = PipelineOrchestrator(
         request.app.state.pipeline_cfg,
         tags_cfg,

@@ -82,8 +82,16 @@ async def classify_document(
 ) -> ClassifyResponse:
     """Classify a single uploaded document image using the configured 3-stage pipeline."""
     parsed_override = _parse_pipeline_override(pipeline_override)
+    policy = request.app.state.runtime_policy
 
     raw_bytes = await file.read()
+    if len(raw_bytes) > policy.max_upload_bytes:
+        raise ExportError(
+            code="FILE_TOO_LARGE",
+            message=f"File exceeds maximum allowed size of {policy.max_upload_mb} MB.",
+            status_code=413,
+            details={"size_bytes": len(raw_bytes), "max_bytes": policy.max_upload_bytes},
+        )
     image_rgb, init_meta = decode_image_with_metadata(raw_bytes)
     filename = file.filename or "upload.png"
 
@@ -107,11 +115,19 @@ async def classify_batch(
 ) -> BatchClassifyResponse:
     """Classify a batch of uploaded images with per-file error isolation."""
     parsed_override = _parse_pipeline_override(pipeline_override)
+    policy = request.app.state.runtime_policy
     if not files:
         raise ExportError(
             code="NO_FILES_PROVIDED",
             message="At least one file is required for batch classification.",
             status_code=400,
+        )
+    if len(files) > policy.max_batch_files:
+        raise ExportError(
+            code="BATCH_TOO_LARGE",
+            message=f"Batch contains {len(files)} files, exceeding limit of {policy.max_batch_files}.",
+            status_code=400,
+            details={"count": len(files), "max_batch_files": policy.max_batch_files},
         )
 
     results: list[ClassifyResponse] = []
@@ -122,6 +138,15 @@ async def classify_batch(
         filename = upload.filename or f"upload_{idx}.png"
         try:
             raw_bytes = await upload.read()
+            if len(raw_bytes) > policy.max_upload_bytes:
+                errors.append(
+                    BatchClassifyItemError(
+                        filename=filename,
+                        code="FILE_TOO_LARGE",
+                        message=f"File exceeds maximum allowed size of {policy.max_upload_mb} MB.",
+                    )
+                )
+                continue
             image_rgb, init_meta = decode_image_with_metadata(raw_bytes)
             ctx = request.app.state.orchestrator.run(
                 filename=filename,
