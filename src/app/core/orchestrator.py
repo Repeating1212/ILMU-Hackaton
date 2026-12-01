@@ -138,16 +138,18 @@ class PipelineOrchestrator:
         image_rgb: np.ndarray,
         debug: bool = False,
         pipeline_override: dict[str, Any] | None = None,
+        initial_metadata: dict[str, Any] | None = None,
     ) -> PipelineContext:
         """Run the full 3-stage pipeline on a single RGB image and return its context."""
         cfg = self._resolve_pipeline_config(pipeline_override)
 
         height, width = int(image_rgb.shape[0]), int(image_rgb.shape[1])
+        metadata = {**(initial_metadata or {}), "width": width, "height": height}
         ctx = PipelineContext(
             filename=filename,
             original_rgb=image_rgb.copy(),
             current_rgb=image_rgb.copy(),
-            metadata={"width": width, "height": height},
+            metadata=metadata,
             debug=debug,
         )
 

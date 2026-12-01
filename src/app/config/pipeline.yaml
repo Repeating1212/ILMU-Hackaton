@@ -1,7 +1,57 @@
 preprocessors:
-  - name: passthrough
+  - name: exif_orient
     enabled: true
     params: {}
+  - name: resize_normalize
+    enabled: true
+    params:
+      max_side: 1600
+      min_side: 0
+  - name: quality_check
+    enabled: true
+    params:
+      blur_threshold: 80.0
+      dark_threshold: 55.0
+      glare_pixel_threshold: 245
+      glare_ratio_threshold: 0.08
+      flag_needs_review: false
+  - name: document_crop
+    enabled: true
+    params:
+      min_area_ratio: 0.15
+      max_area_ratio: 0.95
+      min_output_dim: 64
+  - name: deskew
+    enabled: true
+    params:
+      min_angle: 0.5
+      max_angle: 20.0
+  - name: denoise
+    enabled: true
+    params:
+      method: bilateral
+      d: 5
+      sigma_color: 40.0
+      sigma_space: 40.0
+  - name: illumination_glare_fix
+    enabled: true
+    params:
+      glare_threshold: 235
+      glare_suppression: 0.55
+      max_glare_area_ratio: 0.45
+      illumination_strength: 0.25
+  - name: clahe_contrast
+    enabled: true
+    params:
+      clip_limit: 2.0
+      tile_grid_size: 8
+  - name: ocr_binarize
+    enabled: true
+    params:
+      method: adaptive_gaussian
+      block_size: 31
+      c_const: 10
+      blur_ksize: 3
 
 classifier:
   name: stub_classifier

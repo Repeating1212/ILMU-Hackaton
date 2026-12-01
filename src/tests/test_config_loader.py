@@ -8,7 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 import app.classifiers.stub  # noqa: F401
-import app.preprocessors.noop  # noqa: F401
+import app.preprocessors  # noqa: F401
 from app.core.config_loader import (
     TagDefinition,
     load_pipeline_config,
@@ -23,8 +23,19 @@ def test_default_yaml_configs_load_and_validate() -> None:
     pipeline_cfg = load_pipeline_config()
     tags_cfg = load_tags_config()
 
-    assert len(pipeline_cfg.preprocessors) >= 1
-    assert pipeline_cfg.preprocessors[0].name == "passthrough"
+    expected_preprocessors = [
+        "exif_orient",
+        "resize_normalize",
+        "quality_check",
+        "document_crop",
+        "deskew",
+        "denoise",
+        "illumination_glare_fix",
+        "clahe_contrast",
+        "ocr_binarize",
+    ]
+    assert [step.name for step in pipeline_cfg.preprocessors] == expected_preprocessors
+    assert all(step.enabled for step in pipeline_cfg.preprocessors)
     assert pipeline_cfg.classifier.name == "stub_classifier"
 
     expected_tags = {

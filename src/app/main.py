@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 import app.classifiers.stub  # noqa: F401
-import app.preprocessors.noop  # noqa: F401
+from app.preprocessors import register_all_preprocessors
 from app.api.routes_classify import router as classify_router
 from app.api.routes_health import router as health_router
 from app.api.routes_pipeline import router as pipeline_router
@@ -39,6 +39,7 @@ def create_app(
     tags_cfg_path: str | Path | None = None,
 ) -> FastAPI:
     """Create and configure the FastAPI application instance."""
+    register_all_preprocessors()
     app_instance = FastAPI(
         title="HR Local Offline Document Classifier",
         version="0.1.0",

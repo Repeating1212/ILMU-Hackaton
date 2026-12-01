@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, File, Form, Query, Request, UploadFile
 
 from app.api.schemas import ClassifyResponse, PredictionItem, StepTraceItem
-from app.core.image_io import decode_image_bytes
+from app.core.image_io import decode_image_with_metadata
 from app.core.orchestrator import PipelineOverrideError
 
 router = APIRouter(prefix="/api", tags=["classify"])
@@ -42,7 +42,7 @@ async def classify_document(
         parsed_override = decoded_override
 
     raw_bytes = await file.read()
-    image_rgb = decode_image_bytes(raw_bytes)
+    image_rgb, init_meta = decode_image_with_metadata(raw_bytes)
     filename = file.filename or "upload.png"
 
     ctx = request.app.state.orchestrator.run(
@@ -50,6 +50,7 @@ async def classify_document(
         image_rgb=image_rgb,
         debug=debug,
         pipeline_override=parsed_override,
+        initial_metadata=init_meta,
     )
 
     return ClassifyResponse(
