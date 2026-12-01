@@ -6,6 +6,7 @@ import numpy as np
 from fastapi.testclient import TestClient
 
 import app.classifiers  # noqa: F401
+import app.postprocessors  # noqa: F401
 import app.preprocessors  # noqa: F401
 from app.core.config_loader import load_pipeline_config, load_tags_config
 from app.core.orchestrator import PipelineOrchestrator
@@ -50,7 +51,7 @@ def test_full_step2_pipeline_preserves_multiview_and_classifies_all_synthetic_do
         assert set(np.unique(ocr_view).tolist()).issubset({0, 255})
 
         assert ctx.primary_tag == expected_tag
-        assert len(ctx.traces) == 10  # 9 preprocessors + 1 classifier
+        assert len(ctx.traces) == 12  # 9 preprocessors + 1 classifier + 2 postprocessors
         prep_traces = [t for t in ctx.traces if t.stage == "preprocessor"]
         assert len(prep_traces) == 9
         assert all(

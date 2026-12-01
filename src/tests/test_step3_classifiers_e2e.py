@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import app.classifiers  # noqa: F401
+import app.postprocessors  # noqa: F401
 import app.preprocessors  # noqa: F401
 from app.core.config_loader import load_pipeline_config, load_tags_config
 from app.core.orchestrator import PipelineOrchestrator

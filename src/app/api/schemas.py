@@ -1,4 +1,4 @@
-"""Pydantic API response and error envelope schemas."""
+"""Pydantic API request, response, and error envelope schemas."""
 
 from __future__ import annotations
 
@@ -52,6 +52,25 @@ class ClassifyResponse(BaseModel):
     traces: list[StepTraceItem] = Field(default_factory=list)
 
 
+class BatchClassifyItemError(BaseModel):
+    """Per-file error entry returned inside BatchClassifyResponse."""
+
+    filename: str
+    code: str
+    message: str
+
+
+class BatchClassifyResponse(BaseModel):
+    """Response payload returned by POST /api/classify/batch."""
+
+    total: int
+    succeeded: int
+    failed: int
+    needs_review_count: int
+    results: list[ClassifyResponse] = Field(default_factory=list)
+    errors: list[BatchClassifyItemError] = Field(default_factory=list)
+
+
 class PipelineComponentsResponse(BaseModel):
     """Active pipeline config plus all registered plugin names."""
 
@@ -70,6 +89,55 @@ class TagConfigSchema(BaseModel):
     visual_prompts: list[str] = Field(default_factory=list)
     keywords: list[str] = Field(default_factory=list)
     regex_patterns: list[str] = Field(default_factory=list)
+
+
+class TagsListResponse(BaseModel):
+    """Response payload returned by GET /api/tags."""
+
+    tags: dict[str, TagConfigSchema] = Field(default_factory=dict)
+
+
+class TagResponse(BaseModel):
+    """Response payload returned by PUT /api/tags/{tag_id}."""
+
+    tag_id: str
+    config: TagConfigSchema
+    created: bool
+
+
+class TagDeleteResponse(BaseModel):
+    """Response payload returned by DELETE /api/tags/{tag_id}."""
+
+    deleted_tag_id: str
+    remaining_count: int
+
+
+class ExportItemRequest(BaseModel):
+    """Single item entry sent to POST /api/export."""
+
+    image_id: str = ""
+    filename: str = Field(..., min_length=1)
+    final_tag: str = Field(..., min_length=1)
+    predicted_tag: str = ""
+    confidence: float = 0.0
+    needs_review: bool = False
+    manual_override: bool = False
+    review_reasons: list[str] = Field(default_factory=list)
+
+
+class ExportRequest(BaseModel):
+    """Request payload for POST /api/export."""
+
+    format: Literal["zip_folders", "csv", "exif_zip"] = "zip_folders"
+    items: list[ExportItemRequest] = Field(default_factory=list)
+    separate_review_folder: bool = True
+    clear_after_export: bool = True
+
+
+class SessionClearResponse(BaseModel):
+    """Response payload returned by DELETE /api/session/clear."""
+
+    cleared_count: int
 
 
 class ApiErrorDetail(BaseModel):

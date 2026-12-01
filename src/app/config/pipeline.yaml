@@ -68,4 +68,20 @@ classifier:
       device: cpu
       local_files_only: true
 
-postprocessors: []
+postprocessors:
+  - name: tag_selector
+    enabled: true
+    params:
+      mode: single
+      max_tags: 2
+      secondary_threshold: 0.45
+      secondary_ratio: 0.70
+      fallback_tag: Unclassified
+  - name: confidence_gate
+    enabled: true
+    params:
+      min_confidence: 0.50
+      min_margin: 0.10
+      flag_on_blur: true
+      flag_on_dark: false
+      review_label: Needs_Review

@@ -100,6 +100,7 @@ def test_orchestrator_raises_on_unknown_override_and_encodes_grayscale(
 ) -> None:
     """Invalid/unknown overrides raise PipelineOverrideError and thumbnails handle grayscale."""
     import app.classifiers  # noqa: F401
+    import app.postprocessors  # noqa: F401
     import app.preprocessors  # noqa: F401
     from app.core.config_loader import load_pipeline_config
 

@@ -30,6 +30,8 @@ def test_health_and_pipeline_components_endpoints() -> None:
     assert "passthrough" in comp_data["available_preprocessors"]
     assert "stub_classifier" in comp_data["available_classifiers"]
     assert "hybrid_ensemble" in comp_data["available_classifiers"]
+    assert "tag_selector" in comp_data["available_postprocessors"]
+    assert "confidence_gate" in comp_data["available_postprocessors"]
     assert comp_data["classifier"]["name"] == "hybrid_ensemble"
 
 

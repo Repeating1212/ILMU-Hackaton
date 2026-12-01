@@ -9,15 +9,23 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.classifiers import register_all_classifiers
-from app.preprocessors import register_all_preprocessors
 from app.api.routes_classify import router as classify_router
+from app.api.routes_export import router as export_router
 from app.api.routes_health import router as health_router
 from app.api.routes_pipeline import router as pipeline_router
+from app.api.routes_tags import TagManagementError, router as tags_router
 from app.api.schemas import ApiErrorDetail, ApiErrorEnvelope
-from app.core.config_loader import load_pipeline_config, load_tags_config
+from app.classifiers import register_all_classifiers
+from app.core.config_loader import (
+    DEFAULT_TAGS_CONFIG_PATH,
+    load_pipeline_config,
+    load_tags_config,
+)
+from app.core.exporter import EphemeralDocumentStore, ExportError
 from app.core.image_io import InvalidImageError
 from app.core.orchestrator import PipelineOrchestrator, PipelineOverrideError
+from app.postprocessors import register_all_postprocessors
+from app.preprocessors import register_all_preprocessors
 
 _DEFAULT_CORS_ORIGINS = [
     "http://localhost:3000",
@@ -41,6 +49,8 @@ def create_app(
     """Create and configure the FastAPI application instance."""
     register_all_preprocessors()
     register_all_classifiers()
+    register_all_postprocessors()
+
     app_instance = FastAPI(
         title="HR Local Offline Document Classifier",
         version="0.1.0",
@@ -59,14 +69,19 @@ def create_app(
         allow_headers=["*"],
     )
 
+    resolved_tags_path = (
+        Path(tags_cfg_path) if tags_cfg_path is not None else DEFAULT_TAGS_CONFIG_PATH
+    )
     pipeline_cfg = load_pipeline_config(pipeline_cfg_path)
-    tags_cfg = load_tags_config(tags_cfg_path)
+    tags_cfg = load_tags_config(resolved_tags_path)
     orchestrator = PipelineOrchestrator(pipeline_cfg, tags_cfg)
 
     app_instance.state.app_mode = _resolve_app_mode()
     app_instance.state.pipeline_cfg = pipeline_cfg
     app_instance.state.tags_cfg = tags_cfg
+    app_instance.state.tags_cfg_path = resolved_tags_path
     app_instance.state.orchestrator = orchestrator
+    app_instance.state.doc_store = EphemeralDocumentStore()
 
     @app_instance.exception_handler(InvalidImageError)
     async def handle_invalid_image(_request: Request, exc: InvalidImageError) -> JSONResponse:
@@ -93,9 +108,36 @@ def create_app(
         )
         return JSONResponse(status_code=400, content=envelope.model_dump())
 
+    @app_instance.exception_handler(ExportError)
+    async def handle_export_error(_request: Request, exc: ExportError) -> JSONResponse:
+        envelope = ApiErrorEnvelope(
+            error=ApiErrorDetail(
+                code=exc.code,
+                message=exc.message,
+                details=exc.details,
+            )
+        )
+        return JSONResponse(status_code=exc.status_code, content=envelope.model_dump())
+
+    @app_instance.exception_handler(TagManagementError)
+    async def handle_tag_error(
+        _request: Request,
+        exc: TagManagementError,
+    ) -> JSONResponse:
+        envelope = ApiErrorEnvelope(
+            error=ApiErrorDetail(
+                code=exc.code,
+                message=exc.message,
+                details=exc.details,
+            )
+        )
+        return JSONResponse(status_code=exc.status_code, content=envelope.model_dump())
+
     app_instance.include_router(health_router)
     app_instance.include_router(pipeline_router)
     app_instance.include_router(classify_router)
+    app_instance.include_router(tags_router)
+    app_instance.include_router(export_router)
 
     return app_instance
 
