@@ -13,7 +13,7 @@ ILMU-Hackaton/
 ├── .gitignore                     # Excludes Git_Ignore/, .venv/, .pytest_cache/, data/private/, caches, .env
 ├── AGENTS.md                      # Agent rules, source-of-truth hierarchy, architecture invariants
 ├── IMPLEMENTATION.md              # This file (living map of implemented code)
-├── README.md
+├── README.md                      # Project overview, architecture, quick start & verification guide
 ├── USER_GUIDE.md                  # End-user & judge operating guide (setup, modes, UI, API, FAQ)
 ├── Implementation_Doc/            # Initial design reference archive (NOT current code docs)
 ├── reports/                       # Human-readable step reports only (agents must NOT read)
