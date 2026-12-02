@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HR Local Offline Document Classifier &amp; Tagger</title>
+  <link
+    rel="icon"
+    type="image/png"
+    href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+  />
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <path d="m9 15 2 2 4-4" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">HR Document Classifier &amp; Tagger</h1>
+            <p class="brand-subtitle">3-Stage OpenCV + Zero-Training-Data Offline AI Pipeline</p>
+          </div>
+        </div>
+
+        <div class="topbar-status">
+          <div id="mode-pill" class="mode-pill mode-loading" role="status" aria-live="polite">
+            <span class="mode-dot" aria-hidden="true"></span>
+            <span id="mode-pill-text">Connecting...</span>
+          </div>
+
+          <div class="header-metrics">
+            <span class="metric-chip" title="Active Stage 2 Classifier">
+              Classifier: <strong id="hdr-classifier">—</strong>
+            </span>
+            <span class="metric-chip" title="Configured HR Tags">
+              Tags: <strong id="hdr-tags-count">—</strong>
+            </span>
+            <span class="metric-chip" title="Ephemeral session items held in RAM">
+              RAM Queue: <strong id="hdr-ram-count">0</strong>
+            </span>
+          </div>
+
+          <button id="btn-clear-ram" type="button" class="btn btn-danger-outline btn-sm">
+            Clear Session RAM
+          </button>
+        </div>
+      </div>
+
+      <nav class="tab-nav" role="tablist" aria-label="Workspace sections">
+        <button
+          id="tab-classify"
+          type="button"
+          class="tab-btn is-active"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-classify"
+          data-tab="classify"
+        >
+          Classify &amp; Review
+        </button>
+        <button
+          id="tab-tags"
+          type="button"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-tags"
+          data-tab="tags"
+        >
+          HR Tag Manager
+        </button>
+        <button
+          id="tab-system"
+          type="button"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-system"
+          data-tab="system"
+        >
+          System &amp; Privacy
+        </button>
+      </nav>
+    </header>
+
+    <main class="main-content">
+      <!-- TAB 1: CLASSIFY & REVIEW -->
+      <section id="panel-classify" class="tab-panel" role="tabpanel" aria-labelledby="tab-classify">
+        <!-- Demo Sandbox Gallery (auto-shown strictly when demo_samples_enabled === true) -->
+        <section id="demo-section" class="card demo-card is-hidden" aria-label="Synthetic Demo Sandbox Gallery">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow eyebrow-amber">Public Judge Sandbox • 100% Synthetic Zero-PII</span>
+              <h2>Preloaded Synthetic HR Test Suite</h2>
+              <p class="muted">
+                Test challenging captures (8° glare/tilt, EXIF-rotated passport, bilingual clinic MC, severe blur) through the live 3-stage pipeline in one click.
+              </p>
+            </div>
+            <div class="card-actions">
+              <button id="btn-demo-run-all" type="button" class="btn btn-primary">
+                Run All 6 Synthetic Samples
+              </button>
+            </div>
+          </div>
+          <div id="demo-grid" class="demo-grid"></div>
+        </section>
+
+        <!-- Upload + Debug + Live Pipeline Override -->
+        <section class="card upload-card">
+          <div class="card-header">
+            <div>
+              <h2>Upload HR Documents</h2>
+              <p id="upload-policy-hint" class="muted">
+                Images are decoded strictly in RAM—never written to disk.
+              </p>
+            </div>
+            <label class="toggle-control" title="Capture intermediate OpenCV thumbnails and per-stage latency telemetry">
+              <input id="toggle-debug-mode" type="checkbox" checked />
+              <span>Debug Pipeline Inspector (<code>?debug=true</code>)</span>
+            </label>
+          </div>
+
+          <div
+            id="dropzone"
+            class="dropzone"
+            tabindex="0"
+            role="button"
+            aria-label="Drop HR document images here or press Enter to browse files"
+          >
+            <input
+              id="file-input"
+              type="file"
+              accept="image/*"
+              multiple
+              class="sr-only"
+            />
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </div>
+            <p class="dropzone-title">Drag &amp; drop one or multiple document images here</p>
+            <p class="dropzone-sub">
+              or <span class="link-accent">browse files from computer</span> • Supports JPEG, PNG, BMP, TIFF, WebP
+            </p>
+          </div>
+
+          <details id="pipeline-override-panel" class="override-drawer">
+            <summary class="override-summary">
+              <span>Live Pipeline Override (Per-Request A/B Configuration)</span>
+              <span id="override-status-badge" class="badge badge-neutral">Using YAML Defaults</span>
+            </summary>
+            <div id="pipeline-override-body" class="override-body"></div>
+          </details>
+        </section>
+
+        <!-- Busy Banner & Batch Errors -->
+        <div id="busy-banner" class="busy-banner is-hidden" role="status" aria-live="polite">
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="busy-banner-text">Processing documents...</span>
+        </div>
+
+        <section id="batch-errors" class="alert alert-danger is-hidden" aria-live="polite"></section>
+
+        <!-- HR Review Queue & Export Bar -->
+        <section id="review-section" class="card review-card">
+          <div class="card-header">
+            <div>
+              <h2>HR Review Queue</h2>
+              <p class="muted">
+                Verify automated classifications, override uncertain tags, inspect OpenCV trace thumbnails, or export directly to sorted HR folders.
+              </p>
+            </div>
+            <div class="card-actions">
+              <button id="btn-clear-queue" type="button" class="btn btn-ghost btn-sm" disabled>
+                Clear Queue List
+              </button>
+            </div>
+          </div>
+
+          <div id="kpi-strip" class="kpi-strip">
+            <div class="kpi-box">
+              <span class="kpi-label">Total Processed</span>
+              <strong id="kpi-total" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-box kpi-ready">
+              <span class="kpi-label">Auto-Ready</span>
+              <strong id="kpi-ready" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-box kpi-review">
+              <span class="kpi-label">Needs Review</span>
+              <strong id="kpi-review" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-box kpi-overridden">
+              <span class="kpi-label">Manual Overrides</span>
+              <strong id="kpi-overridden" class="kpi-value">0</strong>
+            </div>
+          </div>
+
+          <div class="queue-toolbar">
+            <div id="status-filter-pills" class="filter-pills" role="group" aria-label="Filter by review status">
+              <button type="button" class="pill-btn is-active" data-status-filter="all">All</button>
+              <button type="button" class="pill-btn" data-status-filter="needs_review">Needs Review</button>
+              <button type="button" class="pill-btn" data-status-filter="ready">Ready</button>
+              <button type="button" class="pill-btn" data-status-filter="overridden">Overridden</button>
+            </div>
+
+            <div class="toolbar-right">
+              <label class="inline-field">
+                <span>Filter Tag:</span>
+                <select id="tag-filter-select">
+                  <option value="all">All Tags</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div id="queue-list" class="queue-list">
+            <div class="empty-state">
+              <p>No documents classified in this session yet.</p>
+              <p class="muted">Upload document images above or run the synthetic samples if in Demo Sandbox mode.</p>
+            </div>
+          </div>
+
+          <!-- HR Export Bar -->
+          <div id="export-bar" class="export-bar">
+            <div class="export-controls">
+              <label class="field-stack">
+                <span>Export Format</span>
+                <select id="export-format">
+                  <option value="zip_folders">Sorted Folders + summary.csv (.zip)</option>
+                  <option value="exif_zip">EXIF / PNG Metadata-Tagged (.zip)</option>
+                  <option value="csv">Classification Audit Report (.csv only)</option>
+                </select>
+              </label>
+
+              <label class="toggle-control">
+                <input id="export-separate-review" type="checkbox" checked />
+                <span>Route low-confidence items to <code>Needs_Review/</code></span>
+              </label>
+
+              <label class="toggle-control">
+                <input id="export-clear-ram" type="checkbox" checked />
+                <span>Zero-retention RAM purge after export</span>
+              </label>
+            </div>
+
+            <button id="btn-export" type="button" class="btn btn-primary" disabled>
+              Export Classified Batch
+            </button>
+          </div>
+        </section>
+      </section>
+
+      <!-- TAB 2: HR TAG MANAGER -->
+      <section id="panel-tags" class="tab-panel is-hidden" role="tabpanel" aria-labelledby="tab-tags">
+        <div id="tags-mode-notice" class="alert alert-info">
+          Loading tag persistence policy...
+        </div>
+
+        <div class="tags-layout">
+          <aside class="card tags-sidebar">
+            <div class="card-header">
+              <h2>Configured HR Tags</h2>
+              <button id="btn-new-tag" type="button" class="btn btn-primary btn-sm">+ New Tag</button>
+            </div>
+            <div id="tags-sidebar-list" class="tags-sidebar-list"></div>
+          </aside>
+
+          <section class="card tags-editor-card">
+            <div class="card-header">
+              <div>
+                <h2 id="tag-editor-heading">Edit HR Tag</h2>
+                <p class="muted">
+                  Updates take effect immediately for OCR rules and OpenCLIP zero-shot embeddings with zero retraining.
+                </p>
+              </div>
+            </div>
+
+            <form id="tag-editor-form" class="tag-form" novalidate>
+              <div id="tag-form-error" class="alert alert-danger is-hidden" role="alert"></div>
+
+              <div class="form-grid-2">
+                <label class="field-stack">
+                  <span>Tag ID (folder &amp; API identifier)</span>
+                  <input
+                    id="tag-id-input"
+                    type="text"
+                    placeholder="e.g. Offer_Letter"
+                    autocomplete="off"
+                    required
+                  />
+                  <small class="muted">Letters, digits, underscores, hyphens (max 64 chars).</small>
+                </label>
+
+                <label class="field-stack">
+                  <span>Display Name</span>
+                  <input
+                    id="tag-display-name-input"
+                    type="text"
+                    placeholder="e.g. Employment Offer Letter"
+                    required
+                  />
+                  <small class="muted">Human-readable label displayed to HR reviewers.</small>
+                </label>
+              </div>
+
+              <label class="field-stack">
+                <span>OCR Keywords (one per line or comma-separated)</span>
+                <textarea
+                  id="tag-keywords-input"
+                  rows="4"
+                  placeholder="offer letter&#10;pelantikan jawatan&#10;monthly salary"
+                ></textarea>
+              </label>
+
+              <label class="field-stack">
+                <span>Zero-Shot Visual Prompts (one descriptive phrase per line)</span>
+                <textarea
+                  id="tag-prompts-input"
+                  rows="4"
+                  placeholder="an official corporate employment offer letter document&#10;a printed HR appointment letter with signature block"
+                ></textarea>
+              </label>
+
+              <label class="field-stack">
+                <span>Regex Patterns (strictly one pattern per line — commas preserved inside regexes)</span>
+                <textarea
+                  id="tag-regex-input"
+                  rows="3"
+                  placeholder="\b\d{6}-\d{2}-\d{4}\b"
+                ></textarea>
+              </label>
+
+              <div class="form-actions">
+                <button id="btn-save-tag" type="submit" class="btn btn-primary">
+                  Save Tag Rules
+                </button>
+                <button id="btn-delete-tag" type="button" class="btn btn-danger-outline">
+                  Delete Tag
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </section>
+
+      <!-- TAB 3: SYSTEM & PRIVACY -->
+      <section id="panel-system" class="tab-panel is-hidden" role="tabpanel" aria-labelledby="tab-system">
+        <div class="system-grid">
+          <section class="card">
+            <h2>Runtime Execution &amp; Privacy Policy</h2>
+            <div id="system-health-card" class="system-kv-list"></div>
+          </section>
+
+          <section class="card">
+            <h2>Active 3-Stage Pipeline Plugins</h2>
+            <div id="system-pipeline-card" class="system-kv-list"></div>
+          </section>
+
+          <section class="card system-wide">
+            <h2>PDPA &amp; Zero-Retention Guarantees</h2>
+            <ul class="privacy-checklist">
+              <li><strong>Ephemeral In-Memory Processing:</strong> Uploaded document images remain in memory (`EphemeralDocumentStore`) with automatic TTL expiry and instant purge on export or <em>Clear Session RAM</em>.</li>
+              <li><strong>Zero External Model Calls (`local_offline`):</strong> Runs locally on `127.0.0.1` using bundled RapidOCR ONNX models and locally cached OpenCLIP `ViT-B-32` weights (`local_files_only=True`).</li>
+              <li><strong>Dual-View Pipeline Context:</strong> OpenCV lighting, glare, deskew, and binary OCR enhancements keep `original_rgb` immutable and never overwrite visual color cues (`current_rgb`).</li>
+              <li><strong>PDPA-Safe Explainability:</strong> Classification `reasons[]` surface matched rule descriptions without echoing raw extracted NRIC or Passport MRZ numbers.</li>
+            </ul>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- PIPELINE INSPECTOR MODAL -->
+  <div id="inspector-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="inspector-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow eyebrow-teal">3-Stage OpenCV &amp; AI Pipeline Inspector</span>
+          <h2 id="inspector-title">Document Trace</h2>
+        </div>
+        <button id="btn-close-inspector" type="button" class="btn btn-ghost btn-sm" aria-label="Close Pipeline Inspector">
+          Close (Esc)
+        </button>
+      </div>
+      <div id="inspector-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/assets/js/main.js"></script>
+</body>
+</html>

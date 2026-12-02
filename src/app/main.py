@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import mimetypes
 import os
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes_classify import router as classify_router
 from app.api.routes_demo import router as demo_router
@@ -37,11 +39,19 @@ _DEFAULT_CORS_ORIGINS = [
     "http://127.0.0.1:5173",
 ]
 
+DEFAULT_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+
+# Defensively ensure Windows registries serve ES modules and CSS with standards-compliant MIME types.
+mimetypes.add_type("application/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("image/svg+xml", ".svg")
+
 
 def create_app(
     pipeline_cfg_path: str | Path | None = None,
     tags_cfg_path: str | Path | None = None,
     app_mode: str | None = None,
+    frontend_dir: str | Path | None = None,
 ) -> FastAPI:
     """Create and configure the FastAPI application instance."""
     register_all_preprocessors()
@@ -151,6 +161,30 @@ def create_app(
     app_instance.include_router(tags_router)
     app_instance.include_router(export_router)
     app_instance.include_router(demo_router)
+
+    resolved_frontend_dir = (
+        Path(frontend_dir) if frontend_dir is not None else DEFAULT_FRONTEND_DIR
+    )
+    app_instance.state.frontend_dir = resolved_frontend_dir
+    assets_dir = resolved_frontend_dir / "assets"
+    index_html_path = resolved_frontend_dir / "index.html"
+
+    if assets_dir.is_dir():
+        app_instance.mount(
+            "/assets",
+            StaticFiles(directory=str(assets_dir)),
+            name="frontend-assets",
+        )
+
+    if index_html_path.is_file():
+        @app_instance.get("/", include_in_schema=False)
+        async def serve_frontend_index() -> FileResponse:
+            """Serve the self-hosted zero-build frontend index page."""
+            return FileResponse(
+                index_html_path,
+                media_type="text/html; charset=utf-8",
+                headers={"Cache-Control": "no-cache"},
+            )
 
     return app_instance
 

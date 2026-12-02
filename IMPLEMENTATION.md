@@ -14,6 +14,7 @@ ILMU-Hackaton/
 ├── AGENTS.md                      # Agent rules, source-of-truth hierarchy, architecture invariants
 ├── IMPLEMENTATION.md              # This file (living map of implemented code)
 ├── README.md
+├── USER_GUIDE.md                  # End-user & judge operating guide (setup, modes, UI, API, FAQ)
 ├── Implementation_Doc/            # Initial design reference archive (NOT current code docs)
 ├── reports/                       # Human-readable step reports only (agents must NOT read)
 └── src/                           # All coding-related files, tests, configs, and venv live here
@@ -48,10 +49,24 @@ ILMU-Hackaton/
     │   ├── preprocessors/         # 10 registered Stage 1 plugins (passthrough + 9 OpenCV modules)
     │   ├── classifiers/           # 5 registered Stage 2 plugins (stub + 4 offline AI modules)
     │   ├── postprocessors/        # 2 registered Stage 3 plugins (tag_selector + confidence_gate)
-    │   └── config/
-    │       ├── pipeline.yaml      # Default 9 preps + hybrid_ensemble + tag_selector + confidence_gate
-    │       └── tags.yaml          # 5 initial Malaysian HR document tags
-    └── tests/                     # 22 pytest files (54 automated tests, zero real PII)
+    │   ├── config/
+    │   │   ├── pipeline.yaml      # Default 9 preps + hybrid_ensemble + tag_selector + confidence_gate
+    │   │   └── tags.yaml          # 5 initial Malaysian HR document tags
+    ├── frontend/                  # Option A: zero-build self-hosted modular ES Web UI (served at /)
+    │   ├── index.html             # Single-page shell (zero external CDNs/fonts)
+    │   └── assets/
+    │       ├── styles.css         # Executive light HR dashboard theme
+    │       └── js/
+    │           ├── api.js         # Typed FastAPI fetch/FormData/Blob client + ApiErrorEnvelope parser
+    │           ├── demo.js        # Conditional synthetic Demo Sandbox gallery (S6-T4)
+    │           ├── dom.js         # escapeHtml, formatters, regex-safe line parser, toast/download helpers
+    │           ├── inspector.js   # OpenCV 3-stage debug trace filmstrip & telemetry modal (S6-T3)
+    │           ├── main.js        # Bootstrap, Dual-Mode privacy pill, tabs & System view (S6-T1)
+    │           ├── pipeline.js    # Live per-request pipeline override drawer (S6-T2)
+    │           ├── review.js      # Single/batch dropzone, HR review queue, overrides & export bar (S6-T2/T4)
+    │           ├── state.js       # Reactive state store, override builder & ObjectURL cleanup
+    │           └── tags.js        # Dynamic HR Tag Manager CRUD UI (S6-T5)
+    └── tests/                     # 24 pytest files (61 automated tests, zero real PII)
         ├── conftest.py
         ├── test_fixtures_smoke.py
         ├── test_interfaces_registry.py
@@ -74,7 +89,9 @@ ILMU-Hackaton/
         ├── test_api_batch_tags_export.py
         ├── test_runtime_mode.py
         ├── test_demo_samples.py
-        └── test_api_dual_mode.py
+        ├── test_api_dual_mode.py
+        ├── test_frontend_assets.py
+        └── test_frontend_serving.py
 ```
 
 ---
@@ -100,7 +117,8 @@ ILMU-Hackaton/
 | `src/app/api/routes_tags.py` | `TagManagementError`, `list_tags`, `upsert_tag`, `delete_tag` | `src/tests/test_api_batch_tags_export.py`, `src/tests/test_api_dual_mode.py` | Verified |
 | `src/app/api/routes_export.py` | `export_documents` (`POST /api/export`), `clear_session` (`DELETE /api/session/clear`) | `src/tests/test_api_batch_tags_export.py`, `src/tests/test_api_dual_mode.py` | Verified |
 | `src/app/api/routes_demo.py` | `get_demo_samples`, `get_demo_sample_image`, `classify_demo_sample`, `classify_all_demo_samples` | `src/tests/test_api_dual_mode.py` | Verified (`2 passed`) |
-| `src/app/main.py` | `create_app(app_mode=...)`, `app` | `src/tests/test_api_*.py` | Verified |
+| `src/app/main.py` | `DEFAULT_FRONTEND_DIR`, `create_app(app_mode=..., frontend_dir=...)`, `serve_frontend_index`, `app` | `src/tests/test_api_*.py`, `src/tests/test_frontend_serving.py` | Verified |
+| `src/frontend/index.html`, `src/frontend/assets/*` | Zero-build ES Modules (`api.js`, `demo.js`, `dom.js`, `inspector.js`, `main.js`, `pipeline.js`, `review.js`, `state.js`, `tags.js`) + `styles.css` | `src/tests/test_frontend_assets.py`, `src/tests/test_frontend_serving.py` | Verified (`7 passed`) |
 | `src/scripts/download_models.py` | `main` (CLI pre-caching RapidOCR & OpenCLIP weights) | *(verified directly)* | Verified |
 | `src/scripts/run_server.py` | `main` (dual-mode Uvicorn launcher enforcing loopback in `local_offline`) | *(verified via `runtime_mode`)* | Verified |
 
@@ -122,6 +140,7 @@ ILMU-Hackaton/
 ## 4. Active API Endpoints & Config Files
 
 ### Active FastAPI Endpoints (`src/app/main.py`)
+- `GET /` → Self-hosted zero-build Web UI (`src/frontend/index.html`) + `/assets/*` (`StaticFiles`) without shadowing `/api/*` or `/docs`
 - `GET /api/health` → `HealthResponse` (`mode`, `offline_verified`, `demo_samples_enabled`, `persist_tag_changes`, `max_upload_mb`, `max_batch_files`, `loaded_classifier`, `available_tags_count`)
 - `GET /api/pipeline/components` → `PipelineComponentsResponse`
 - `POST /api/classify?debug=false` & `POST /api/classify/batch?debug=false` (with size & batch guards)
@@ -145,7 +164,7 @@ ILMU-Hackaton/
 | Step 3 | Stage 2 Offline Classifiers (OCR + Zero-Shot Visual + Ensemble) (`S3-T1` → `S3-T5`) | **Completed (`S3-T1` → `S3-T5` Done)** |
 | Step 4 | Stage 3 Post-Processors, Batch, Tags CRUD & HR Export (`S4-T1` → `S4-T5`) | **Completed (`S4-T1` → `S4-T5` Done)** |
 | Step 5 | Dual-Mode (`local_offline` / `demo_sandbox`) & Synthetic Samples (`S5-T1` → `S5-T4`) | **Completed (`S5-T1` → `S5-T4` Done)** |
-| Step 6 | Frontend Integration, End-to-End Verification & Polish | Not Started |
+| Step 6 | Frontend Integration, End-to-End Verification & Polish (`S6-T1` → `S6-T5`) | **Completed (`S6-T1` → `S6-T5` Done)** |
 
 ---
 
@@ -160,16 +179,22 @@ Record any intentional changes from the initial design here so agents and develo
   - `demo_samples.py` generates all 6 synthetic documents directly inside `src/app/core/` with zero imports from `src/tests/`.
   - `local_offline` enforces loopback bind hosts (`127.0.0.1`/`localhost`/`::1`), `HF_HUB_OFFLINE=1`, `403 DEMO_MODE_DISABLED` on `/api/demo/*`, and `tags.yaml` persistence.
   - `demo_sandbox` enables `/api/demo/*`, restricts public uploads/batches (`10 MB` / `15` files), and sets `persist_tag_changes=False` so public visitors cannot mutate server `tags.yaml`.
+- **Zero-Build Modular Frontend (`S6-T1` → `S6-T5`):**
+  - Chose Option A (`src/frontend/` HTML5 + CSS + native ES Modules) with zero external CDNs/fonts so `APP_MODE=local_offline` works completely air-gapped.
+  - Registered `.js`, `.css`, `.svg` MIME types defensively in `src/app/main.py`, mounted `/assets` via `StaticFiles`, and served `GET /` via `FileResponse` after all API routers to avoid shadowing `/api/*` or `/docs`.
+  - Split regex inputs strictly by newline in `tags.js` (`parseLineList`) to preserve `{m,n}` regex quantifiers containing commas, and never double-prefixed `data:image/jpeg;base64,` strings in `demo.js`/`inspector.js`.
 
 ---
 
 ## 7. Verified Run & Test Commands
 
-- Verified non-`TestClient` unit & offline ML tests (run **inside** restricted sandbox):
-  - `.\src\.venv\Scripts\python.exe -m pytest -c src/pytest.ini --ignore=src/tests/test_api_skeleton.py --ignore=src/tests/test_step2_pipeline_e2e.py --ignore=src/tests/test_step3_classifiers_e2e.py --ignore=src/tests/test_api_batch_tags_export.py --ignore=src/tests/test_api_dual_mode.py -v` (**`40 passed in 42.70s`**)
-- Verified full Step 1–5 test suite (run outside sandbox on Windows due to `TestClient` loopback socket):
-  - `.\src\.venv\Scripts\python.exe -m pytest -c src/pytest.ini -v` (**`54 passed in 119.11s`** across all 22 test files, zero warnings)
-- Launch backend in **`local_offline`** mode (default for real HR, `127.0.0.1:8000`):
+- Verified ES Module JS syntax check across all 9 frontend modules (inside sandbox):
+  - `Get-ChildItem "src\frontend\assets\js\*.js" | ForEach-Object { Get-Content $_.FullName -Raw | node --input-type=module --check }` (**`9/9 OK`**)
+- Verified non-`TestClient` unit, offline ML & frontend asset tests (run **inside** restricted sandbox):
+  - `.\src\.venv\Scripts\python.exe -m pytest -c src/pytest.ini --ignore=src/tests/test_api_skeleton.py --ignore=src/tests/test_step2_pipeline_e2e.py --ignore=src/tests/test_step3_classifiers_e2e.py --ignore=src/tests/test_api_batch_tags_export.py --ignore=src/tests/test_api_dual_mode.py --ignore=src/tests/test_frontend_serving.py -v` (**`43 passed in 28.48s`**)
+- Verified full Step 1–6 test suite (run outside sandbox on Windows due to `TestClient` loopback socket):
+  - `.\src\.venv\Scripts\python.exe -m pytest -c src/pytest.ini -v` (**`61 passed in 83.72s`** across all 24 test files, zero warnings)
+- Launch backend + self-hosted Web UI in **`local_offline`** mode (`http://127.0.0.1:8000/`):
   - `.\src\.venv\Scripts\python.exe src/scripts/run_server.py --mode local_offline --reload`
-- Launch backend in **`demo_sandbox`** mode (public judge evaluation with 6 synthetic samples):
+- Launch backend + self-hosted Web UI + synthetic gallery in **`demo_sandbox`** mode (`http://127.0.0.1:8000/`):
   - `.\src\.venv\Scripts\python.exe src/scripts/run_server.py --mode demo_sandbox --port 8000`
